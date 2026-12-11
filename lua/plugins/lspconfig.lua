@@ -19,9 +19,42 @@ return {
 			end
 		end
 
+		-- Copilot sends every file it attaches to to GitHub, so it never attaches to env files,
+		-- where secrets live (.env, .env.local, .envrc, prod.env)
+		local function is_env_file(bufnr)
+			local name = vim.fs.basename(vim.api.nvim_buf_get_name(bufnr))
+			return name:match("^%.env") ~= nil or name:match("%.env$") ~= nil
+		end
+
+		local function set_copilot_keys(bufnr)
+			local opts = { buffer = bufnr, silent = true }
+
+			opts.desc = "Accept the Copilot suggestion"
+			keymap.set("i", "<A-l>", vim.lsp.inline_completion.get, opts)
+
+			opts.desc = "Show the next Copilot suggestion"
+			keymap.set("i", "<A-j>", function()
+				vim.lsp.inline_completion.select({ count = 1 })
+			end, opts)
+
+			opts.desc = "Show the previous Copilot suggestion"
+			keymap.set("i", "<A-k>", function()
+				vim.lsp.inline_completion.select({ count = -1 })
+			end, opts)
+		end
+
 		vim.api.nvim_create_autocmd("LspAttach", {
 			group = vim.api.nvim_create_augroup("UserLspConfig", {}),
 			callback = function(ev)
+				-- Copilot attaches to every file and only writes suggestions, so it gets its own keys;
+				-- the code keys below stay with the real language servers (gt, gi and K keep their
+				-- Vim meaning in files that have none)
+				local client = vim.lsp.get_client_by_id(ev.data.client_id)
+				if client and client.name == "copilot" then
+					set_copilot_keys(ev.buf)
+					return
+				end
+
 				-- Buffer local mappings.
 				-- See `:help vim.lsp.*` for documentation on any of the below functions
 				local opts = { buffer = ev.buf, silent = true }
@@ -101,6 +134,14 @@ return {
 			},
 		})
 
+		vim.lsp.config("copilot", {
+			root_dir = function(bufnr, on_dir)
+				if not is_env_file(bufnr) then
+					on_dir(vim.fs.root(bufnr, { ".git" }))
+				end
+			end,
+		})
+
 		-- the only servers that start; mason-lspconfig's automatic_enable is off (see mason.lua)
 		vim.lsp.enable({
 			"ruff", -- python
@@ -109,6 +150,10 @@ return {
 			"cssls",
 			"lua_ls",
 			"tailwindcss",
+			"copilot", -- suggestions for every file; sign in once with :LspCopilotSignIn
 		})
+
+		-- Copilot's suggestions show as grey text after the cursor in Insert mode
+		vim.lsp.inline_completion.enable()
 	end,
 }

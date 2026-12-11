@@ -1,6 +1,6 @@
 # Gabay sa Aking Neovim Setup
 
-Huling inayos: 2026-11-16. Neovim 0.12.6 (naka-install gamit ang Homebrew), sa MacBook Pro na may WezTerm na terminal.
+Huling inayos: 2026-12-11. Neovim 0.12.6 (naka-install gamit ang Homebrew), sa MacBook Pro na may WezTerm na terminal.
 
 Ito ang listahan ng lahat ng naka-install sa Neovim ko, kung para saan ang bawat isa, at lahat ng shortcut na dapat kong tandaan.
 
@@ -97,7 +97,7 @@ May dalawang test sa `tests/` na sumusuri kung buo pa ang setup. Patakbuhin sa t
 
 | Command | Sinusuri |
 | --- | --- |
-| `nvim --headless -l tests/startup_test.lua` | Tamang language server sa bawat wika (isa lang, walang doble), walang dobleng babala sa Python, gumagana ang `]d`, `gd`, Visual `J`/`K`, ang autocomplete at ang markdown preview, may kulay ang code (pati code block sa markdown), gumagana ang `Control+Space`, ang pagsara ng HTML tag at ang comment sa JSX, kusang lumalabas ang mungkahi sa command line at sa paghahanap, may paliwanag ang bawat shortcut, at walang error o babala sa pagbukas. Mga isang minuto ito. |
+| `nvim --headless -l tests/startup_test.lua` | Tamang language server sa bawat wika (isa lang, walang doble), naka-on si Copilot sa bawat file pero hindi sa env file, walang dobleng babala sa Python, gumagana ang `]d`, `gd`, Visual `J`/`K`, ang autocomplete at ang markdown preview, may kulay ang code (pati code block sa markdown), gumagana ang `Control+Space`, ang pagsara ng HTML tag at ang comment sa JSX, kusang lumalabas ang mungkahi sa command line at sa paghahanap, may paliwanag ang bawat shortcut, at walang error o babala sa pagbukas. Mga isang minuto ito. |
 | `nvim --headless -l tests/snippet_jump_test.lua` | Gumagana ang `Tab` / `Shift+Tab` sa snippet, at lumalabas ang `K`, `J` at Space kapag sila ang unang tinype |
 
 Kapag walang `[FAIL]`, ayos ang lahat. Ang bawat `[FAIL]` ay nagsasabi kung ano ang mali.
@@ -170,7 +170,7 @@ Gumagana ang `Control+Space` sa Neovim dahil naka-off sa Mac mo ang shortcut ng 
 | --- | --- |
 | **lazy.nvim** | Tagapamahala ng lahat ng plugin. Siya ang nag-i-install, nag-a-update at naglo-load ng mga ito. |
 | **mason.nvim** | Tagapag-install ng mga language server, formatter at linter (parang app store ng mga tool para sa code). |
-| **mason-lspconfig.nvim** | Tulay ng Mason at ng LSP. Siniguradong naka-install ang `pylsp`, `lua_ls`, `ts_ls`, `html`, `cssls`, `tailwindcss`, `ruff`. Hindi nito pinapaandar ang mga server; ang `lspconfig.lua` ang pumipili kung alin ang tatakbo. |
+| **mason-lspconfig.nvim** | Tulay ng Mason at ng LSP. Siniguradong naka-install ang `pylsp`, `lua_ls`, `ts_ls`, `html`, `cssls`, `tailwindcss`, `ruff`, `copilot`. Hindi nito pinapaandar ang mga server; ang `lspconfig.lua` ang pumipili kung alin ang tatakbo. |
 | **mason-tool-installer.nvim** | Siniguradong naka-install ang `prettier`, `stylua`, `ruff`, `eslint_d`. |
 | **plenary.nvim** | Library na kailangan ng ibang plugin (gaya ng Telescope). Walang sariling gamit. |
 
@@ -178,7 +178,7 @@ Gumagana ang `Control+Space` sa Neovim dahil naka-off sa Mac mo ang shortcut ng 
 
 | Plugin | Para saan |
 | --- | --- |
-| **nvim-lspconfig** | Nagbibigay ng handang setting para sa bawat "language server" (ang nagbibigay ng go to definition, error, rename, at iba pa). Pinapaandar ang mga ito gamit ang sariling `vim.lsp.config` / `vim.lsp.enable` ng Neovim (mula 0.11). Naka-on para sa Python (`ruff`), JavaScript/TypeScript (`ts_ls`), HTML, CSS, Lua, at Tailwind. |
+| **nvim-lspconfig** | Nagbibigay ng handang setting para sa bawat "language server" (ang nagbibigay ng go to definition, error, rename, at iba pa). Pinapaandar ang mga ito gamit ang sariling `vim.lsp.config` / `vim.lsp.enable` ng Neovim (mula 0.11). Naka-on para sa Python (`ruff`), JavaScript/TypeScript (`ts_ls`), HTML, CSS, Lua, at Tailwind, pati ang GitHub Copilot sa lahat ng file (tingnan ang "GitHub Copilot" sa ibaba). |
 | **nvim-lsp-file-operations** | Tumutulong mag-update ng mga import kapag nag-rename ng file (gumagana lang kasama ng ilang file explorer plugin). |
 | **nvim-treesitter** | Nag-i-install ng mga parser (ang bumabasa ng istruktura ng code) at nagbibigay ng mas tamang indent. Ang kulay ng code at ang pagpili ayon sa bahagi nito ay gawa na ng Neovim 0.12 mismo, gamit ang mga parser na ito. Naka-`main` branch, ang bersyon para sa Neovim 0.12. Kailangan ng `tree-sitter-cli` para makapag-install ng parser (`brew install tree-sitter-cli`). |
 | **nvim-ts-autotag** | Sa HTML/JSX: kusang isinasara ang tag (`<div>` nagiging `<div></div>`), at kapag pinalitan ang pangalan ng bukas na tag, sumasabay ang pansara. |
@@ -197,6 +197,22 @@ Gumagana ang `Control+Space` sa Neovim dahil naka-off sa Mac mo ang shortcut ng 
 | **friendly-snippets** | Handang koleksyon ng snippet para sa maraming wika. |
 | **lspkind.nvim** | Ang mga icon sa listahan ng mungkahi, parang sa VS Code (ang nvim-cmp ang gumuguhit gamit ang listahan ng icon nito). Pinaiikli rin nito ang sobrang habang mungkahi, hanggang 50 letra. |
 | **tailwindcss-colorizer-cmp.nvim** | Sa mungkahi ng Tailwind class, ipinapakita ang mismong kulay bilang maliit na kahon. |
+
+### GitHub Copilot
+
+Hindi ito plugin. Kasama na sa Neovim 0.12 ang pagpapakita ng mungkahi ni Copilot, at ang Mason ang nag-i-install ng `copilot-language-server`. Habang nagta-type sa Insert mode, lumalabas ang mungkahi bilang kulay-abong sulat pagkatapos ng cursor. Hiwalay ito sa listahan ng nvim-cmp. Ang mga shortcut ay nasa seksyon 6, "Copilot".
+
+Gumagana ito sa lahat ng file, **maliban sa mga env file** (`.env`, `.env.local`, `.envrc`, `prod.env`). Ipinapadala ni Copilot sa GitHub ang laman ng bawat file na binabasa nito, at sa env file nakatago ang mga password at key.
+
+Unang beses (isang beses lang sa bawat computer):
+
+1. Magbukas ng kahit anong file sa Neovim na hindi env file.
+2. I-type ang `:LspCopilotSignIn` at pindutin ang `Return`.
+3. Kokopyahin nito sa clipboard ang isang code. Pindutin ang `y` para buksan ang browser.
+4. Sa browser, i-paste ang code at mag-login sa GitHub account na may Copilot subscription.
+5. Pagbalik sa Neovim, lalabas ang "Signed in as ...".
+
+Para mag-sign out: `:LspCopilotSignOut`.
 
 ### Pag-format at pagsuri ng code
 
@@ -391,6 +407,18 @@ Kapag pumili ng snippet sa listahan ng mungkahi, may mga bahagi itong kailangang
 Kapag wala ka sa loob ng snippet, normal pa rin ang `Tab` (naglalagay ng indent).
 
 Ang test para dito: `nvim --headless -l tests/snippet_jump_test.lua` (patakbuhin sa folder na ito).
+
+### Copilot (Insert mode, habang may kulay-abong mungkahi)
+
+Kailangan munang mag-sign in (tingnan ang "GitHub Copilot" sa seksyon 4).
+
+| Shortcut | Gagawin |
+| --- | --- |
+| `Option+l` (kaliwang Option) | **Tanggapin** ang mungkahi ni Copilot |
+| `Option+j` / `Option+k` (kaliwang Option) | Susunod / nakaraang mungkahi ni Copilot, kapag higit sa isa |
+| `Esc` | Lumabas sa Insert mode; nawawala rin ang mungkahi |
+
+Hindi `Tab` ang pantanggap, para hindi bumangga sa snippet at sa indent.
 
 ### Pag-format at lint
 

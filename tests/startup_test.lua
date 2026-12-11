@@ -7,6 +7,8 @@
 -- opens sample files in a temp folder, and checks:
 --   * the config files no longer use names that the plugins or Neovim deprecated
 --   * each language gets its language server exactly once, and no unwanted server runs
+--   * Copilot suggests in every file but never attaches to an env file, its keys exist,
+--     and a file with only Copilot keeps Vim's own gt, gi and K
 --   * remapped keys work: ]d, gd, Visual J and K
 --   * treesitter highlights and indents each sample (a code block in markdown too),
 --     Control+Space / Backspace grow and shrink a selection, and the plugins that read the
@@ -31,12 +33,22 @@ local MENU_TIMEOUT_MS = 2000
 local CONFIG_DIR = vim.fn.getcwd()
 
 local SAMPLES = {
-	{ file = "sample.lua", text = { "local x = 1", "print(x)" }, servers = { "lua_ls" } },
-	{ file = "sample.ts", text = { "const x: number = 1;", "console.log(x);" }, servers = { "ts_ls" } },
+	{ file = "sample.lua", text = { "local x = 1", "print(x)" }, servers = { "lua_ls", "copilot" } },
+	{ file = "sample.ts", text = { "const x: number = 1;", "console.log(x);" }, servers = { "ts_ls", "copilot" } },
 	-- the unused import gives the Python check something to report
-	{ file = "sample.py", text = { "import os", "", "x = 1", "print(x)" }, servers = { "ruff" } },
-	{ file = "sample.html", text = { "<div>hi</div>" }, servers = { "html" } },
-	{ file = "sample.css", text = { ".a { color: red; }" }, servers = { "cssls" } },
+	{ file = "sample.py", text = { "import os", "", "x = 1", "print(x)" }, servers = { "ruff", "copilot" } },
+	{ file = "sample.html", text = { "<div>hi</div>" }, servers = { "html", "copilot" } },
+	{ file = "sample.css", text = { ".a { color: red; }" }, servers = { "cssls", "copilot" } },
+	-- no language server for plain text, so Copilot is the only client here
+	{ file = "notes.txt", text = { "Plain notes." }, servers = { "copilot" } },
+}
+
+-- Env files hold secrets, and Copilot sends what it reads to GitHub. The values are fake.
+local ENV_SAMPLES = {
+	{ file = ".env", text = { "API_KEY=fake-startup-test-value" } },
+	{ file = ".env.local", text = { "API_KEY=fake-startup-test-value" } },
+	{ file = ".envrc", text = { "export API_KEY=fake-startup-test-value" } },
+	{ file = "prod.env", text = { "API_KEY=fake-startup-test-value" } },
 }
 
 local MARKDOWN_SAMPLE = { file = "sample.md", text = { "# Preview test", "", "Hello." } }
@@ -160,6 +172,9 @@ local function write_samples(dir)
 	for _, sample in ipairs(SAMPLES) do
 		vim.fn.writefile(sample.text, dir .. "/" .. sample.file)
 	end
+	for _, sample in ipairs(ENV_SAMPLES) do
+		vim.fn.writefile(sample.text, dir .. "/" .. sample.file)
+	end
 	vim.fn.writefile(MARKDOWN_SAMPLE.text, dir .. "/" .. MARKDOWN_SAMPLE.file)
 	vim.fn.writefile(FENCED_MARKDOWN_SAMPLE.text, dir .. "/" .. FENCED_MARKDOWN_SAMPLE.file)
 	vim.fn.writefile(TSX_SAMPLE.text, dir .. "/" .. TSX_SAMPLE.file)
@@ -240,6 +255,51 @@ local function check_language_servers(channel)
 				("clients=%s"):format(shown)
 			)
 		end
+	end
+end
+
+local function check_copilot(channel)
+	vim.rpcrequest(channel, "nvim_command", "edit notes.txt")
+	local state = remote_lua(
+		channel,
+		[[
+		local function buffer_map(mode, lhs)
+			local map = vim.fn.maparg(lhs, mode, false, true)
+			return map.buffer == 1 and (map.desc or "") or ""
+		end
+		return {
+			suggestions_on = vim.lsp.inline_completion.is_enabled({ bufnr = 0 }),
+			accept = buffer_map("i", "<A-l>"),
+			next = buffer_map("i", "<A-j>"),
+			previous = buffer_map("i", "<A-k>"),
+			code_keys = { gt = buffer_map("n", "gt"), gi = buffer_map("n", "gi"), K = buffer_map("n", "K") },
+		}
+	]]
+	)
+	check(state.suggestions_on, "Copilot suggestions are on in notes.txt", "inline completion is off")
+	check(
+		state.accept ~= "" and state.next ~= "" and state.previous ~= "",
+		"Option+l, Option+j and Option+k are the Copilot keys in Insert mode",
+		("accept=%q next=%q previous=%q"):format(state.accept, state.next, state.previous)
+	)
+	local taken = {}
+	for lhs, desc in pairs(state.code_keys) do
+		if desc ~= "" then
+			table.insert(taken, ("%s=%q"):format(lhs, desc))
+		end
+	end
+	check(#taken == 0, "a file with only Copilot keeps Vim's own gt, gi and K", table.concat(taken, ", "))
+
+	for _, sample in ipairs(ENV_SAMPLES) do
+		vim.rpcrequest(channel, "nvim_command", "edit " .. vim.fn.fnameescape(sample.file))
+		-- the same time the language server check gives a duplicate client to show up
+		vim.wait(1500)
+		local names = client_names(channel)
+		check(
+			count(names, "copilot") == 0,
+			("Copilot does not read %s"):format(sample.file),
+			("clients=%s"):format(table.concat(names, ","))
+		)
 	end
 end
 
@@ -714,6 +774,7 @@ local function run()
 
 	local channel = start_editor(sample_dir)
 	check_language_servers(channel)
+	check_copilot(channel)
 	use_remapped_keys(channel)
 	check_treesitter(channel)
 	check_cmdline_autocomplete(channel)

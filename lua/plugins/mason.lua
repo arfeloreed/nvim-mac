@@ -35,6 +35,7 @@ return {
 				"cssls",
 				"tailwindcss",
 				"ruff",
+				"copilot",
 			},
 			-- servers are started explicitly with vim.lsp.enable in lspconfig.lua
 			automatic_enable = false,
