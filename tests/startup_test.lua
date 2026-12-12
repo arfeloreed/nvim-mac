@@ -6,7 +6,8 @@
 -- Drives a second Neovim (real config, real plugins, real language servers) over RPC,
 -- opens sample files in a temp folder, and checks:
 --   * the config files no longer use names that the plugins or Neovim deprecated
---   * each language gets its language server exactly once, and no unwanted server runs
+--   * each language gets its language server exactly once, no unwanted server runs, and Mason
+--     installs no server the config never starts
 --   * Copilot suggests in every file but never attaches to an env file, its keys exist,
 --     and a file with only Copilot keeps Vim's own gt, gi and K
 --   * remapped keys work: ]d, gd, Visual J and K, and Space rs restarts the language server
@@ -82,6 +83,9 @@ local TREESITTER_SAMPLES = {
 
 -- Servers that must never start: pylsp duplicates ruff, stylua is a formatter run by conform.
 local UNWANTED_SERVERS = { "pylsp", "stylua" }
+
+-- Mason installs stylua for conform; lspconfig also knows it as a server, but it never runs as one.
+local MASON_TOOLS_NOT_SERVERS = { "stylua" }
 
 local BAD_MESSAGE_PATTERNS = {
 	"deprecated",
@@ -600,6 +604,25 @@ local function check_no_duplicate_diagnostics(channel)
 	check(#other_sources == 0, "sample.py problems come only from ruff", table.concat(other_sources, ", "))
 end
 
+-- A server Mason installs but the config never starts is only dead weight (pylsp was one).
+local function check_installed_servers_start(channel)
+	local idle = remote_lua(
+		channel,
+		[[
+		local tools = ...
+		local idle = {}
+		for _, name in ipairs(require("mason-lspconfig").get_installed_servers()) do
+			if not vim.lsp.is_enabled(name) and not vim.tbl_contains(tools, name) then
+				table.insert(idle, name)
+			end
+		end
+		return idle
+	]],
+		{ MASON_TOOLS_NOT_SERVERS }
+	)
+	check(#idle == 0, "every language server Mason installs is one the config starts", table.concat(idle, ", "))
+end
+
 -- ruff only lints and formats, so Python had no go to definition and K showed nothing.
 local function check_python_navigation(channel)
 	vim.rpcrequest(channel, "nvim_command", "edit sample.py")
@@ -1045,6 +1068,7 @@ local function run()
 
 	local channel = start_editor(sample_dir)
 	check_language_servers(channel)
+	check_installed_servers_start(channel)
 	check_copilot(channel)
 	use_remapped_keys(channel)
 	check_treesitter(channel)

@@ -174,7 +174,7 @@ Gumagana ang `Control+Space` sa Neovim dahil naka-off sa Mac mo ang shortcut ng 
 | --- | --- |
 | **lazy.nvim** | Tagapamahala ng lahat ng plugin. Siya ang nag-i-install, nag-a-update at naglo-load ng mga ito. |
 | **mason.nvim** | Tagapag-install ng mga language server, formatter at linter (parang app store ng mga tool para sa code). |
-| **mason-lspconfig.nvim** | Tulay ng Mason at ng LSP. Siniguradong naka-install ang `pylsp`, `lua_ls`, `ts_ls`, `html`, `cssls`, `tailwindcss`, `ruff`, `pyright`, `copilot`. Hindi nito pinapaandar ang mga server; ang `lspconfig.lua` ang pumipili kung alin ang tatakbo. |
+| **mason-lspconfig.nvim** | Tulay ng Mason at ng LSP. Siniguradong naka-install ang `lua_ls`, `ts_ls`, `html`, `cssls`, `tailwindcss`, `ruff`, `pyright`, `copilot`. Hindi nito pinapaandar ang mga server; ang `lspconfig.lua` ang pumipili kung alin ang tatakbo. |
 | **mason-tool-installer.nvim** | Siniguradong naka-install ang `prettier`, `stylua`, `ruff`, `eslint_d`. |
 | **plenary.nvim** | Library na kailangan ng ibang plugin (gaya ng Telescope). Walang sariling gamit. |
 
