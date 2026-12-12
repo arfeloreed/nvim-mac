@@ -18,6 +18,7 @@
 --   * a Python problem is reported once, not by two tools
 --   * completion shortens long suggestions and still shows Tailwind colors
 --   * every keymap the config defines has a description (which-key shows it)
+--   * Space a adds a file to harpoon and says so, Option+e lists it and Option+1 opens it
 --   * Space gs lists a git repo's modified and untracked files
 --   * the colorscheme setup leaves no global function and keeps the background transparent
 --   * the markdown preview server starts and answers (a test function replaces the browser)
@@ -650,6 +651,50 @@ local function check_keymap_descriptions(channel)
 	check(#missing == 0, "every keymap from the config has a description", "\n    " .. table.concat(missing, "\n    "))
 end
 
+local function last_message(channel)
+	local messages = vim.rpcrequest(channel, "nvim_exec2", "messages", { output = true }).output
+	local lines = vim.split(messages, "\n", { trimempty = true })
+	return lines[#lines] or ""
+end
+
+-- harpoon v1 adds a file without a word, so Space a looked like it did nothing.
+-- harpoon saves every list in its data file; the temp folder's list is emptied before and after.
+local function check_harpoon(channel)
+	local clear_list = [[require("harpoon.mark").clear_all()]]
+	remote_lua(channel, clear_list)
+
+	vim.rpcrequest(channel, "nvim_command", "edit notes.txt")
+	press(channel, "<Space>a")
+	local added = last_message(channel)
+	press(channel, "<Space>a")
+	local again = last_message(channel)
+	check(added == "Harpoon: added notes.txt as file 1", "Space a adds the file to harpoon and says so", added)
+	check(
+		again == "Harpoon: notes.txt is already file 1",
+		"Space a on a file already in harpoon says its number",
+		again
+	)
+
+	vim.rpcrequest(channel, "nvim_command", "edit sample.lua")
+	press(channel, "<A-e>")
+	local menu = remote_lua(
+		channel,
+		[[return { filetype = vim.bo.filetype, lines = vim.api.nvim_buf_get_lines(0, 0, -1, false) }]]
+	)
+	press(channel, "<A-e>")
+	check(
+		menu.filetype == "harpoon" and vim.deep_equal(menu.lines, { "notes.txt" }),
+		"Option+e lists the harpoon files",
+		vim.inspect(menu)
+	)
+
+	press(channel, "<A-1>")
+	local opened = remote_lua(channel, [[return vim.fn.expand("%:t")]])
+	check(opened == "notes.txt", "Option+1 opens harpoon file 1", opened)
+
+	remote_lua(channel, clear_list)
+end
+
 local function check_git_status_key(channel, repo_dir, home_dir)
 	vim.rpcrequest(channel, "nvim_command", "cd " .. vim.fn.fnameescape(repo_dir))
 	press(channel, "<Space>gs")
@@ -781,6 +826,7 @@ local function run()
 	check_no_duplicate_diagnostics(channel)
 	check_completion_format(channel)
 	check_keymap_descriptions(channel)
+	check_harpoon(channel)
 	check_git_status_key(channel, git_dir, sample_dir)
 	check_colors_and_logs(channel)
 	check_markdown_preview(channel)

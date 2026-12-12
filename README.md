@@ -97,7 +97,7 @@ May dalawang test sa `tests/` na sumusuri kung buo pa ang setup. Patakbuhin sa t
 
 | Command | Sinusuri |
 | --- | --- |
-| `nvim --headless -l tests/startup_test.lua` | Tamang language server sa bawat wika (isa lang, walang doble), naka-on si Copilot sa bawat file pero hindi sa env file, walang dobleng babala sa Python, gumagana ang `]d`, `gd`, Visual `J`/`K`, ang autocomplete at ang markdown preview, may kulay ang code (pati code block sa markdown), gumagana ang `Control+Space`, ang pagsara ng HTML tag at ang comment sa JSX, kusang lumalabas ang mungkahi sa command line at sa paghahanap, may paliwanag ang bawat shortcut, at walang error o babala sa pagbukas. Mga isang minuto ito. |
+| `nvim --headless -l tests/startup_test.lua` | Tamang language server sa bawat wika (isa lang, walang doble), naka-on si Copilot sa bawat file pero hindi sa env file, walang dobleng babala sa Python, gumagana ang `]d`, `gd`, Visual `J`/`K`, ang autocomplete at ang markdown preview, may kulay ang code (pati code block sa markdown), gumagana ang `Control+Space`, ang pagsara ng HTML tag at ang comment sa JSX, kusang lumalabas ang mungkahi sa command line at sa paghahanap, may paliwanag ang bawat shortcut, gumagana ang harpoon (`Space a` na may mensahe, `Option+e`, `Option+1`), at walang error o babala sa pagbukas. Mga isang minuto ito. |
 | `nvim --headless -l tests/snippet_jump_test.lua` | Gumagana ang `Tab` / `Shift+Tab` sa snippet, at lumalabas ang `K`, `J` at Space kapag sila ang unang tinype |
 
 Kapag walang `[FAIL]`, ayos ang lahat. Ang bawat `[FAIL]` ay nagsasabi kung ano ang mali.
@@ -443,7 +443,7 @@ Hindi `Tab` ang pantanggap, para hindi bumangga sa snippet at sa indent.
 
 | Shortcut | Gagawin |
 | --- | --- |
-| `Space a` | Idagdag ang file na ito sa harpoon |
+| `Space a` | Idagdag ang file na ito sa harpoon. May maikling mensahe sa ibaba ng screen kung pang-ilan ito (`Harpoon: added init.lua as file 3`), o kung nasa listahan na ito. |
 | `Option+e` (kaliwang Option) | Buksan ang listahan ng harpoon |
 | `Option+1` hanggang `Option+4` (kaliwang Option) | Lumipat agad sa file 1, 2, 3 o 4 |
 
