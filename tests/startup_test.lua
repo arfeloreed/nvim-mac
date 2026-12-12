@@ -19,6 +19,7 @@
 --   * completion shortens long suggestions and still shows Tailwind colors
 --   * every keymap the config defines has a description (which-key shows it)
 --   * Space a adds a file to harpoon and says so, Option+e lists it and Option+1 opens it
+--   * two Neovims in one folder share one harpoon list: neither erases what the other added
 --   * Space gs lists a git repo's modified and untracked files
 --   * the colorscheme setup leaves no global function and keeps the background transparent
 --   * the markdown preview server starts and answers (a test function replaces the browser)
@@ -695,6 +696,90 @@ local function check_harpoon(channel)
 	remote_lua(channel, clear_list)
 end
 
+-- Closes an editor the way a person does, so VimLeave runs. Session saving is turned off first,
+-- or auto-session would add the temp folder to the real session list.
+local function quit_editor(channel)
+	vim.rpcrequest(channel, "nvim_command", "AutoSession disable")
+	vim.rpcnotify(channel, "nvim_command", "qall!")
+	local status = vim.fn.jobwait({ channel }, STARTUP_TIMEOUT_MS)[1]
+	assert(status == 0, "embedded Neovim did not quit (jobwait returned " .. status .. ")")
+end
+
+local function saved_harpoon_files(channel)
+	return remote_lua(
+		channel,
+		[[
+		local path = vim.fn.stdpath("data") .. "/harpoon.json"
+		local data = vim.json.decode(table.concat(vim.fn.readfile(path), "\n"))
+		local project = data.projects[vim.uv.cwd()] or {}
+		local names = {}
+		for _, mark in ipairs((project.mark or {}).marks or {}) do table.insert(names, mark.filename) end
+		return names
+	]]
+	)
+end
+
+-- harpoon v1 read its data file only at startup and wrote its list from memory on every file
+-- switch and on quit, so a Neovim opened earlier in the same folder erased the files another
+-- Neovim had added since.
+local function check_harpoon_two_editors()
+	local dir = vim.fn.tempname()
+	vim.fn.mkdir(dir, "p")
+	for _, name in ipairs({ "a.txt", "b.txt", "c.txt", "d.txt" }) do
+		vim.fn.writefile({ name }, dir .. "/" .. name)
+	end
+
+	local older = start_editor(dir)
+	vim.rpcrequest(older, "nvim_command", "edit c.txt")
+
+	local newer = start_editor(dir)
+	for _, name in ipairs({ "a.txt", "b.txt" }) do
+		vim.rpcrequest(newer, "nvim_command", "edit " .. name)
+		press(newer, "<Space>a")
+	end
+	quit_editor(newer)
+
+	vim.rpcrequest(older, "nvim_command", "edit d.txt")
+	local after_switch = saved_harpoon_files(older)
+	check(
+		vim.deep_equal(after_switch, { "a.txt", "b.txt" }),
+		"switching files in an older Neovim keeps the harpoon files another Neovim added",
+		vim.inspect(after_switch)
+	)
+
+	press(older, "<Space>a")
+	local added = last_message(older)
+	check(
+		added == "Harpoon: added d.txt as file 3",
+		"Space a in an older Neovim adds after the files another Neovim added",
+		added
+	)
+
+	press(older, "<A-1>")
+	local opened = remote_lua(older, [[return vim.fn.expand("%:t")]])
+	check(opened == "a.txt", "Option+1 in an older Neovim opens the file another Neovim added", opened)
+
+	local another = start_editor(dir)
+	vim.rpcrequest(another, "nvim_command", "edit c.txt")
+	press(another, "<Space>a")
+	quit_editor(another)
+	quit_editor(older)
+
+	local fresh = start_editor(dir)
+	press(fresh, "<A-e>")
+	local menu = buffer_lines(fresh)
+	press(fresh, "<A-e>")
+	check(
+		vim.deep_equal(menu, { "a.txt", "b.txt", "d.txt", "c.txt" }),
+		"quitting an older Neovim keeps the harpoon files another Neovim added",
+		vim.inspect(menu)
+	)
+
+	remote_lua(fresh, [[require("harpoon.mark").clear_all()]])
+	quit_editor(fresh)
+	vim.fn.delete(dir, "rf")
+end
+
 local function check_git_status_key(channel, repo_dir, home_dir)
 	vim.rpcrequest(channel, "nvim_command", "cd " .. vim.fn.fnameescape(repo_dir))
 	press(channel, "<Space>gs")
@@ -741,8 +826,16 @@ local function check_colors_and_logs(channel)
 		}
 	]]
 	)
-	check(not state.global_transparent, "color-scheme.lua leaves no global Transparent function", "_G.Transparent exists")
-	check(state.normal_bg == nil, "the background stays transparent", ("Normal bg=%s"):format(tostring(state.normal_bg)))
+	check(
+		not state.global_transparent,
+		"color-scheme.lua leaves no global Transparent function",
+		"_G.Transparent exists"
+	)
+	check(
+		state.normal_bg == nil,
+		"the background stays transparent",
+		("Normal bg=%s"):format(tostring(state.normal_bg))
+	)
 	check(
 		state.colors_name:find("rose-pine", 1, true) == 1,
 		"the rose-pine colorscheme is active",
@@ -777,7 +870,8 @@ local function check_markdown_preview(channel)
 	end, 250)
 	local status = ""
 	if url ~= "" then
-		local result = vim.system({ "curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "5", url }):wait()
+		local result = vim.system({ "curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "5", url })
+			:wait()
 		status = vim.trim(result.stdout or "")
 	end
 	pcall(vim.rpcrequest, channel, "nvim_command", "MarkdownPreviewStop")
@@ -833,6 +927,7 @@ local function run()
 	check_messages(channel)
 	check_deprecated_health(channel)
 	vim.fn.jobstop(channel)
+	check_harpoon_two_editors()
 	vim.fn.delete(sample_dir, "rf")
 	vim.fn.delete(git_dir, "rf")
 

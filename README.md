@@ -97,7 +97,7 @@ May dalawang test sa `tests/` na sumusuri kung buo pa ang setup. Patakbuhin sa t
 
 | Command | Sinusuri |
 | --- | --- |
-| `nvim --headless -l tests/startup_test.lua` | Tamang language server sa bawat wika (isa lang, walang doble), naka-on si Copilot sa bawat file pero hindi sa env file, walang dobleng babala sa Python, gumagana ang `]d`, `gd`, Visual `J`/`K`, ang autocomplete at ang markdown preview, may kulay ang code (pati code block sa markdown), gumagana ang `Control+Space`, ang pagsara ng HTML tag at ang comment sa JSX, kusang lumalabas ang mungkahi sa command line at sa paghahanap, may paliwanag ang bawat shortcut, gumagana ang harpoon (`Space a` na may mensahe, `Option+e`, `Option+1`), at walang error o babala sa pagbukas. Mga isang minuto ito. |
+| `nvim --headless -l tests/startup_test.lua` | Tamang language server sa bawat wika (isa lang, walang doble), naka-on si Copilot sa bawat file pero hindi sa env file, walang dobleng babala sa Python, gumagana ang `]d`, `gd`, Visual `J`/`K`, ang autocomplete at ang markdown preview, may kulay ang code (pati code block sa markdown), gumagana ang `Control+Space`, ang pagsara ng HTML tag at ang comment sa JSX, kusang lumalabas ang mungkahi sa command line at sa paghahanap, may paliwanag ang bawat shortcut, gumagana ang harpoon (`Space a` na may mensahe, `Option+e`, `Option+1`, at hindi nabubura ang listahan kapag dalawang Neovim sa iisang folder), at walang error o babala sa pagbukas. Mga isang minuto ito. |
 | `nvim --headless -l tests/snippet_jump_test.lua` | Gumagana ang `Tab` / `Shift+Tab` sa snippet, at lumalabas ang `K`, `J` at Space kapag sila ang unang tinype |
 
 Kapag walang `[FAIL]`, ayos ang lahat. Ang bawat `[FAIL]` ay nagsasabi kung ano ang mali.
@@ -452,6 +452,8 @@ Hindi `Tab` ang pantanggap, para hindi bumangga sa snippet at sa indent.
 | `Option+1` hanggang `Option+4` (kaliwang Option) | Lumipat agad sa file 1, 2, 3 o 4 |
 
 **Sa loob ng listahan:** `Return` buksan, `dd` tanggalin, ilipat ang linya para baguhin ang ayos, `q` o `Esc` isara.
+
+Isang listahan bawat folder. Kapag dalawang Neovim ang bukas sa iisang folder, iisa ang listahan nila: binabasa ulit ng harpoon ang naka-save na listahan bago ito gamitin o i-save, kaya hindi nabubura ng isa ang idinagdag ng isa pa.
 
 ### Git (gitsigns)
 
