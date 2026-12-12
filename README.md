@@ -1,6 +1,6 @@
 # Gabay sa Aking Neovim Setup
 
-Huling inayos: 2026-12-11. Neovim 0.12.6 (naka-install gamit ang Homebrew), sa MacBook Pro na may WezTerm na terminal.
+Huling inayos: 2026-12-12. Neovim 0.12.6 (naka-install gamit ang Homebrew), sa MacBook Pro na may Ghostty na terminal.
 
 Ito ang listahan ng lahat ng naka-install sa Neovim ko, kung para saan ang bawat isa, at lahat ng shortcut na dapat kong tandaan.
 
@@ -111,8 +111,8 @@ Nakasulat ang lahat ng shortcut dito gamit ang pangalan ng key sa MacBook.
 | Nakasulat dito | Key sa MacBook | Simbolo | Paalala |
 | --- | --- | --- | --- |
 | `Control` | control | ⌃ | Kaliwang ibaba ng keyboard, katabi ng fn. **Ito ang gamit ng Neovim, hindi ang Command.** |
-| `Option` | option | ⌥ | Gamitin ang **kaliwang** Option. Ang kanang Option ay para sa espesyal na letra (gaya ng ñ). |
-| `Command` | command | ⌘ | Hindi ito ginagamit ng Neovim. Para ito sa WezTerm (tingnan sa ibaba). |
+| `Option` | option | ⌥ | Gamitin ang **kaliwang** Option. Ang kanang Option ay para sa espesyal na letra (gaya ng ñ). Tingnan ang paalala sa ibaba tungkol sa Ghostty. |
+| `Command` | command | ⌘ | Hindi ito ginagamit ng Neovim. Para ito sa Ghostty (tingnan sa ibaba). |
 | `Shift` | shift | ⇧ | |
 | `Return` | return | ↩ | Ito ang "Enter" sa Windows. |
 | `Delete` | delete | ⌫ | Nagbubura pakaliwa. Ito ang "Backspace" sa Windows. |
@@ -138,25 +138,29 @@ Mga mode ng Neovim:
 
 **Kapag nakalimutan ang shortcut:** pindutin lang ang `Space` at maghintay sandali. Lalabas ang **which-key** na nagpapakita ng lahat ng susunod na pwedeng pindutin, at may maikling paliwanag ang bawat isa. Pwede rin ang `:Telescope keymaps` para hanapin ang kahit anong shortcut ayon sa paliwanag nito.
 
-### Mga key na hawak ng WezTerm
+### Mga key na hawak ng Ghostty
 
-Ang terminal mo (WezTerm) ang sumasalo sa mga key na ito, kaya hindi sila umaabot sa Neovim:
+Ang terminal mo (Ghostty) ang sumasalo sa mga key na ito, kaya hindi sila umaabot sa Neovim:
 
-| Key | Ginagawa ng WezTerm |
+| Key | Ginagawa ng Ghostty |
 | --- | --- |
 | `Command+C` / `Command+V` | Copy ng text na pinili gamit ang mouse / paste. Gumagana rin ang paste habang nasa Neovim. |
-| `Command+T` / `Command+W` | Bagong tab / isara ang tab ng WezTerm |
-| `Command+1` hanggang `Command+9` | Lumipat sa tab ng WezTerm |
-| `Command+N` | Bagong window ng WezTerm |
+| `Command+T` / `Command+W` | Bagong tab / isara ang tab o hati ng Ghostty |
+| `Command+1` hanggang `Command+8` | Lumipat sa tab 1 hanggang 8 ng Ghostty (`Command+9` ang huling tab) |
+| `Command+N` | Bagong window ng Ghostty |
+| `Command+D` / `Command+Shift+D` | Hatiin ang window pakanan / pababa |
 | `Command+F` | Maghanap sa terminal |
 | `Command+K` | Linisin ang lumang output ng terminal |
 | `Command+=` / `Command+-` / `Command+0` | Palakihin / paliitin / ibalik ang laki ng letra |
-| `Command+Q` | Isara ang WezTerm (magtatanong muna) |
-| `Control+Tab` | Susunod na tab ng WezTerm |
-| `Control+=` / `Control+-` / `Control+0` | Laki ng letra rin |
-| `Control+Shift` at isang letra o numero | Iba pang utos ng WezTerm |
+| `Command+,` / `Command+Shift+,` | Buksan / i-reload ang config ng Ghostty |
+| `Command+Q` | Isara ang Ghostty |
+| `Control+Tab` / `Control+Shift+Tab` | Susunod / naunang tab ng Ghostty |
+
+Ang buong listahan: `ghostty +list-keybinds --default`.
 
 Kaya ang pag-save sa Neovim ay `Control+s`, hindi `Command+s`.
+
+**Option key:** umaabot ang kaliwang Option sa Neovim dahil sa `macos-option-as-alt = left` sa Ghostty config (`~/.config/ghostty/config.ghostty`). Kapag wala iyon, walang nangyayari sa mga shortcut na may Option (gaya ng `Option+e` ng harpoon), dahil ABC ang keyboard layout ng Mac mo at espesyal na letra ang ginagawa ng Option doon.
 
 Gumagana ang `Control+Space` sa Neovim dahil naka-off sa Mac mo ang shortcut ng macOS na gumagamit din nito (ang pagpapalit ng keyboard language, sa System Settings, Keyboard, Keyboard Shortcuts, Input Sources).
 
@@ -264,7 +268,7 @@ Galing ito sa `lua/reed/keymaps.lua`. Lahat ay sa Normal mode maliban kung nakas
 
 | Shortcut | Gagawin |
 | --- | --- |
-| `Control+s` | I-save ang file (Normal mode lang). Hindi `Command+s`, dahil para sa WezTerm ang Command. |
+| `Control+s` | I-save ang file (Normal mode lang). Hindi `Command+s`, dahil para sa Ghostty ang Command. |
 | `Space q` | **Isara nang hindi nagse-save.** Mag-ingat: mawawala ang hindi pa naka-save. |
 | `Space z` | Buksan ang file explorer ng Neovim (netrw) sa folder ng file na ito |
 | `Space nh` | Tanggalin ang highlight ng huling hinanap |
@@ -575,7 +579,7 @@ Gawa na ito ng Neovim 0.12 mismo. Pareho rin ang gawa ng `an` (palakihin) at `in
 - Naka-highlight ang linyang kinatatayuan ng cursor.
 - Ang Tab ay 2 space.
 - Ang paghahanap ay hindi pinapansin ang laki ng letra, **maliban** kung may malaking letra sa hinanap.
-- Ang kinopya (`y`) ay napupunta rin sa clipboard ng Mac. Pwede itong i-paste sa ibang app, at ang kinopya sa ibang app ay pwedeng i-paste sa Neovim gamit ang `p`. Gumagana rin ang `Command+V` ng WezTerm.
+- Ang kinopya (`y`) ay napupunta rin sa clipboard ng Mac. Pwede itong i-paste sa ibang app, at ang kinopya sa ibang app ay pwedeng i-paste sa Neovim gamit ang `p`. Gumagana rin ang `Command+V` ng Ghostty.
 - Laging may 8 linya sa itaas at ibaba ng cursor habang nag-scroll.
 - Bumabalot ang mahahabang linya, at hanggang 80 letra ang lapad ng sinusulat.
 - Habang nagta-type ng command (`:`) o naghahanap (`/` o `?`), kusang lumalabas ang listahan ng mungkahi, hindi na kailangan ng `Tab`. Hindi nito pinapalitan ang tinype mo hangga't hindi ka pumipili. Gawa ito ng Neovim 0.12 mismo.
