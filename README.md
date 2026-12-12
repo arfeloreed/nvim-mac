@@ -183,7 +183,6 @@ Gumagana ang `Control+Space` sa Neovim dahil naka-off sa Mac mo ang shortcut ng 
 | Plugin | Para saan |
 | --- | --- |
 | **nvim-lspconfig** | Nagbibigay ng handang setting para sa bawat "language server" (ang nagbibigay ng go to definition, error, rename, at iba pa). Pinapaandar ang mga ito gamit ang sariling `vim.lsp.config` / `vim.lsp.enable` ng Neovim (mula 0.11). Naka-on para sa Python (`ruff` para sa mali at ayos ng code, `pyright` para sa go to definition, `K`, rename at mungkahi; patay ang sariling babala ng `pyright` para hindi doble), JavaScript/TypeScript (`ts_ls`), HTML, CSS, Lua, at Tailwind, pati ang GitHub Copilot sa lahat ng file (tingnan ang "GitHub Copilot" sa ibaba). |
-| **nvim-lsp-file-operations** | Tumutulong mag-update ng mga import kapag nag-rename ng file (gumagana lang kasama ng ilang file explorer plugin). |
 | **nvim-treesitter** | Nag-i-install ng mga parser (ang bumabasa ng istruktura ng code) at nagbibigay ng mas tamang indent. Ang kulay ng code at ang pagpili ayon sa bahagi nito ay gawa na ng Neovim 0.12 mismo, gamit ang mga parser na ito. Naka-`main` branch, ang bersyon para sa Neovim 0.12. Kailangan ng `tree-sitter-cli` para makapag-install ng parser (`brew install tree-sitter-cli`). |
 | **nvim-ts-autotag** | Sa HTML/JSX: kusang isinasara ang tag (`<div>` nagiging `<div></div>`), at kapag pinalitan ang pangalan ng bukas na tag, sumasabay ang pansara. |
 | **nvim-ts-context-commentstring** | Tamang klase ng comment depende kung nasaan ka (halimbawa sa loob ng JSX). |
