@@ -9,7 +9,7 @@
 --   * each language gets its language server exactly once, and no unwanted server runs
 --   * Copilot suggests in every file but never attaches to an env file, its keys exist,
 --     and a file with only Copilot keeps Vim's own gt, gi and K
---   * remapped keys work: ]d, gd, Visual J and K
+--   * remapped keys work: ]d, gd, Visual J and K, and Space rs restarts the language server
 --   * treesitter highlights and indents each sample (a code block in markdown too),
 --     Control+Space / Backspace grow and shrink a selection, and the plugins that read the
 --     tree work: JSX comments with {/* */}, and a typed HTML tag gets its closing tag
@@ -880,6 +880,32 @@ local function check_markdown_preview(channel)
 	check(status == "200", "markdown preview server starts and answers", ("url=%q http=%q"):format(url, status))
 end
 
+-- Neovim 0.12 has its own :lsp command, so nvim-lspconfig no longer defines :LspRestart and
+-- Space rs failed with E492.
+local function check_lsp_restart_key(channel)
+	vim.rpcrequest(channel, "nvim_command", "edit sample.lua")
+	local function lua_ls_id()
+		return remote_lua(
+			channel,
+			[[
+			for _, c in ipairs(vim.lsp.get_clients({ bufnr = 0, name = "lua_ls" })) do return c.id end
+			return 0
+		]]
+		)
+	end
+	local before = lua_ls_id()
+	press(channel, "<Space>rs")
+	local restarted = vim.wait(LSP_TIMEOUT_MS, function()
+		local id = lua_ls_id()
+		return id ~= 0 and id ~= before
+	end, 250)
+	check(
+		before ~= 0 and restarted,
+		"Space rs restarts the language server",
+		("lua_ls client before=%d after=%d, last message: %s"):format(before, lua_ls_id(), last_message(channel))
+	)
+end
+
 local function check_messages(channel)
 	local messages = vim.rpcrequest(channel, "nvim_exec2", "messages", { output = true }).output
 	local bad = {}
@@ -968,6 +994,7 @@ local function run()
 	check_git_status_key(channel, git_dir, sample_dir)
 	check_colors_and_logs(channel)
 	check_markdown_preview(channel)
+	check_lsp_restart_key(channel)
 	check_messages(channel)
 	check_deprecated_health(channel)
 	vim.fn.jobstop(channel)

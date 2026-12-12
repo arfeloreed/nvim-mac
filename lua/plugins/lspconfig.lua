@@ -101,7 +101,8 @@ return {
 				keymap.set("n", "K", vim.lsp.buf.hover, opts) -- show documentation for what is under cursor
 
 				opts.desc = "Restart LSP"
-				keymap.set("n", "<leader>rs", ":LspRestart<CR>", opts) -- mapping to restart lsp if necessary
+				-- Neovim 0.12's own :lsp command; nvim-lspconfig no longer defines :LspRestart there
+				keymap.set("n", "<leader>rs", "<cmd>lsp restart<CR>", opts)
 			end,
 		})
 
