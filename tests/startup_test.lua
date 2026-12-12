@@ -25,6 +25,7 @@
 --   * Space gs lists a git repo's modified and untracked files
 --   * Space wr restores a session without a deprecated auto-session command
 --   * the colorscheme setup leaves no global function and keeps the background transparent
+--   * telescope sorts with fzf (:checkhealth telescope)
 --   * the markdown preview server starts and answers (a test function replaces the browser)
 --   * no warning or error shows up in :messages, and :checkhealth vim.deprecated is clean
 
@@ -1005,6 +1006,20 @@ local function check_messages(channel)
 	check(#bad == 0, "no warning or error in :messages", "\n    " .. table.concat(bad, "\n    "))
 end
 
+-- telescope-fzf-native replaces telescope's sorters when it loads; its README loads it after
+-- telescope.setup(). The health check says whether the fzf sorters are the ones in use.
+local function check_telescope_fzf(channel)
+	vim.rpcrequest(channel, "nvim_command", "checkhealth telescope")
+	local report = table.concat(buffer_lines(channel), "\n")
+	check(
+		report:find("lib working as expected", 1, true) ~= nil
+			and report:find("file_sorter correctly configured", 1, true) ~= nil
+			and report:find("generic_sorter correctly configured", 1, true) ~= nil,
+		"telescope sorts with fzf",
+		"\n" .. report
+	)
+end
+
 local function check_deprecated_health(channel)
 	vim.rpcrequest(channel, "nvim_command", "checkhealth vim.deprecated")
 	local report = table.concat(buffer_lines(channel), "\n")
@@ -1084,6 +1099,7 @@ local function run()
 	check_lsp_restart_key(channel)
 	check_messages(channel)
 	check_session_restore_key(channel)
+	check_telescope_fzf(channel)
 	check_deprecated_health(channel)
 	vim.fn.jobstop(channel)
 	vim.fn.jobwait({ channel }, STARTUP_TIMEOUT_MS)

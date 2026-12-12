@@ -12,7 +12,6 @@ return {
 		local telescope = require("telescope")
 		local actions = require("telescope.actions")
 		local builtin = require("telescope.builtin")
-		telescope.load_extension("fzf")
 
 		telescope.setup({
 			defaults = {
@@ -25,6 +24,9 @@ return {
 				},
 			},
 		})
+		-- after setup, as telescope-fzf-native's README says: the extension reads its options
+		-- from setup's extensions table when it loads
+		telescope.load_extension("fzf")
 
 		vim.keymap.set("n", "<leader>ff", builtin.find_files, { desc = "Fuzzy find files in cwd" })
 		vim.keymap.set("n", "<leader>fg", builtin.git_files, { desc = "Find files in git dir" })
