@@ -22,6 +22,7 @@
 --   * two Neovims in one folder share one harpoon list: neither erases what the other added
 --   * the test leaves no harpoon list behind for its own temp folders
 --   * Space gs lists a git repo's modified and untracked files
+--   * Space wr restores a session without a deprecated auto-session command
 --   * the colorscheme setup leaves no global function and keeps the background transparent
 --   * the markdown preview server starts and answers (a test function replaces the browser)
 --   * no warning or error shows up in :messages, and :checkhealth vim.deprecated is clean
@@ -100,6 +101,8 @@ local DEPRECATED_NAMES = {
 	{ pattern = "auto_restore_enabled", reason = "auto-session (renamed to auto_restore)" },
 	{ pattern = "auto_session_suppress_dirs", reason = "auto-session (renamed to suppressed_dirs)" },
 	{ pattern = '"williamboman/', reason = "mason moved to mason-org/" },
+	{ pattern = "SessionRestore", reason = "auto-session SessionRestore (use AutoSession restore)" },
+	{ pattern = "SessionSave", reason = "auto-session SessionSave (use AutoSession save)" },
 }
 
 -- Runs before init.lua (--cmd) and records who calls vim.keymap.set, with the desc it passes.
@@ -906,6 +909,21 @@ local function check_lsp_restart_key(channel)
 	)
 end
 
+-- Runs after check_messages: the temp folder has no saved session, so auto-session says it
+-- could not restore one. Space ws is not pressed, because it would save a session for the
+-- temp folder in the real session list.
+local function check_session_restore_key(channel)
+	vim.rpcrequest(channel, "nvim_command", "messages clear")
+	press(channel, "<Space>wr")
+	vim.wait(500)
+	local messages = vim.rpcrequest(channel, "nvim_exec2", "messages", { output = true }).output
+	check(
+		not messages:find("deprecated", 1, true) and not messages:find("E%d+:"),
+		"Space wr runs a current auto-session command",
+		messages
+	)
+end
+
 local function check_messages(channel)
 	local messages = vim.rpcrequest(channel, "nvim_exec2", "messages", { output = true }).output
 	local bad = {}
@@ -996,6 +1014,7 @@ local function run()
 	check_markdown_preview(channel)
 	check_lsp_restart_key(channel)
 	check_messages(channel)
+	check_session_restore_key(channel)
 	check_deprecated_health(channel)
 	vim.fn.jobstop(channel)
 	vim.fn.jobwait({ channel }, STARTUP_TIMEOUT_MS)
