@@ -20,6 +20,7 @@
 --   * every keymap the config defines has a description (which-key shows it)
 --   * Space a adds a file to harpoon and says so, Option+e lists it and Option+1 opens it
 --   * two Neovims in one folder share one harpoon list: neither erases what the other added
+--   * the test leaves no harpoon list behind for its own temp folders
 --   * Space gs lists a git repo's modified and untracked files
 --   * the colorscheme setup leaves no global function and keeps the background transparent
 --   * the markdown preview server starts and answers (a test function replaces the browser)
@@ -33,6 +34,7 @@ local PICKER_TIMEOUT_MS = 5000
 local PARSER_TIMEOUT_MS = 5000
 local MENU_TIMEOUT_MS = 2000
 local CONFIG_DIR = vim.fn.getcwd()
+local HARPOON_DATA = vim.fn.stdpath("data") .. "/harpoon.json"
 
 local SAMPLES = {
 	{ file = "sample.lua", text = { "local x = 1", "print(x)" }, servers = { "lua_ls", "copilot" } },
@@ -902,12 +904,54 @@ local function check_deprecated_health(channel)
 	)
 end
 
+local function read_harpoon_data()
+	if vim.fn.filereadable(HARPOON_DATA) == 0 then
+		return { projects = {} }
+	end
+	return vim.json.decode(table.concat(vim.fn.readfile(HARPOON_DATA), "\n"))
+end
+
+local function temp_harpoon_lists(data, temp_root)
+	local keys = {}
+	for key in pairs(data.projects or {}) do
+		if vim.startswith(key, temp_root .. "/") then
+			table.insert(keys, key)
+		end
+	end
+	return keys
+end
+
+-- harpoon saves a list for every folder an editor opens, so each run left empty lists for its
+-- temp folders in the real data file. Run this only after every test editor has quit, or one
+-- of them could write its list back. The new file replaces the old one in a single rename, so
+-- an open Neovim never reads it half written.
+local function forget_temp_harpoon_lists(temp_root)
+	local data = read_harpoon_data()
+	local keys = temp_harpoon_lists(data, temp_root)
+	if #keys == 0 then
+		return
+	end
+	for _, key in ipairs(keys) do
+		data.projects[key] = nil
+	end
+	local draft = HARPOON_DATA .. ".tmp"
+	vim.fn.writefile({ vim.fn.json_encode(data) }, draft)
+	assert(vim.uv.fs_rename(draft, HARPOON_DATA))
+end
+
+local function check_no_temp_harpoon_lists(temp_root)
+	local left = temp_harpoon_lists(read_harpoon_data(), temp_root)
+	check(#left == 0, "the test leaves no harpoon list for its temp folders", "\n    " .. table.concat(left, "\n    "))
+end
+
 local function run()
 	check_config_names()
 
 	local sample_dir = vim.fn.tempname()
 	vim.fn.mkdir(sample_dir, "p")
 	write_samples(sample_dir)
+	-- every tempname() of this run sits in one folder; harpoon keys folders by their real path
+	local temp_root = vim.uv.fs_realpath(vim.fn.fnamemodify(sample_dir, ":h"))
 	local git_dir = vim.fn.tempname()
 	make_git_sample(git_dir)
 
@@ -927,7 +971,10 @@ local function run()
 	check_messages(channel)
 	check_deprecated_health(channel)
 	vim.fn.jobstop(channel)
+	vim.fn.jobwait({ channel }, STARTUP_TIMEOUT_MS)
 	check_harpoon_two_editors()
+	forget_temp_harpoon_lists(temp_root)
+	check_no_temp_harpoon_lists(temp_root)
 	vim.fn.delete(sample_dir, "rf")
 	vim.fn.delete(git_dir, "rf")
 
