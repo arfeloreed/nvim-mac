@@ -97,7 +97,7 @@ May dalawang test sa `tests/` na sumusuri kung buo pa ang setup. Patakbuhin sa t
 
 | Command | Sinusuri |
 | --- | --- |
-| `nvim --headless -l tests/startup_test.lua` | Tamang language server sa bawat wika (isa lang, walang doble), naka-on si Copilot sa bawat file pero hindi sa env file, walang dobleng babala sa Python, gumagana ang `]d`, `gd`, Visual `J`/`K`, ang autocomplete at ang markdown preview, may kulay ang code (pati code block sa markdown), gumagana ang `Control+Space`, ang pagsara ng HTML tag at ang comment sa JSX, kusang lumalabas ang mungkahi sa command line at sa paghahanap, may paliwanag ang bawat shortcut, gumagana ang harpoon (`Space a` na may mensahe, `Option+e`, `Option+1`, at hindi nabubura ang listahan kapag dalawang Neovim sa iisang folder), at walang error o babala sa pagbukas. Binubura rin nito ang mga harpoon list na ginawa nito para sa sarili nitong temp folder, kaya walang naiiwang kalat sa harpoon file. Mga isang minuto ito. |
+| `nvim --headless -l tests/startup_test.lua` | Tamang language server sa bawat wika (isa lang, walang doble), naka-on si Copilot sa bawat file pero hindi sa env file, walang dobleng babala sa Python (galing lang sa `ruff`), gumagana ang `gd` at `K` sa Python, gumagana ang `]d`, `gd`, Visual `J`/`K`, ang autocomplete at ang markdown preview, may kulay ang code (pati code block sa markdown), gumagana ang `Control+Space`, ang pagsara ng HTML tag at ang comment sa JSX, kusang lumalabas ang mungkahi sa command line at sa paghahanap, may paliwanag ang bawat shortcut, gumagana ang harpoon (`Space a` na may mensahe, `Option+e`, `Option+1`, at hindi nabubura ang listahan kapag dalawang Neovim sa iisang folder), at walang error o babala sa pagbukas. Binubura rin nito ang mga harpoon list na ginawa nito para sa sarili nitong temp folder, kaya walang naiiwang kalat sa harpoon file. Mga isang minuto ito. |
 | `nvim --headless -l tests/snippet_jump_test.lua` | Gumagana ang `Tab` / `Shift+Tab` sa snippet, at lumalabas ang `K`, `J` at Space kapag sila ang unang tinype |
 
 Kapag walang `[FAIL]`, ayos ang lahat. Ang bawat `[FAIL]` ay nagsasabi kung ano ang mali.
@@ -174,7 +174,7 @@ Gumagana ang `Control+Space` sa Neovim dahil naka-off sa Mac mo ang shortcut ng 
 | --- | --- |
 | **lazy.nvim** | Tagapamahala ng lahat ng plugin. Siya ang nag-i-install, nag-a-update at naglo-load ng mga ito. |
 | **mason.nvim** | Tagapag-install ng mga language server, formatter at linter (parang app store ng mga tool para sa code). |
-| **mason-lspconfig.nvim** | Tulay ng Mason at ng LSP. Siniguradong naka-install ang `pylsp`, `lua_ls`, `ts_ls`, `html`, `cssls`, `tailwindcss`, `ruff`, `copilot`. Hindi nito pinapaandar ang mga server; ang `lspconfig.lua` ang pumipili kung alin ang tatakbo. |
+| **mason-lspconfig.nvim** | Tulay ng Mason at ng LSP. Siniguradong naka-install ang `pylsp`, `lua_ls`, `ts_ls`, `html`, `cssls`, `tailwindcss`, `ruff`, `pyright`, `copilot`. Hindi nito pinapaandar ang mga server; ang `lspconfig.lua` ang pumipili kung alin ang tatakbo. |
 | **mason-tool-installer.nvim** | Siniguradong naka-install ang `prettier`, `stylua`, `ruff`, `eslint_d`. |
 | **plenary.nvim** | Library na kailangan ng ibang plugin (gaya ng Telescope). Walang sariling gamit. |
 
@@ -182,7 +182,7 @@ Gumagana ang `Control+Space` sa Neovim dahil naka-off sa Mac mo ang shortcut ng 
 
 | Plugin | Para saan |
 | --- | --- |
-| **nvim-lspconfig** | Nagbibigay ng handang setting para sa bawat "language server" (ang nagbibigay ng go to definition, error, rename, at iba pa). Pinapaandar ang mga ito gamit ang sariling `vim.lsp.config` / `vim.lsp.enable` ng Neovim (mula 0.11). Naka-on para sa Python (`ruff`), JavaScript/TypeScript (`ts_ls`), HTML, CSS, Lua, at Tailwind, pati ang GitHub Copilot sa lahat ng file (tingnan ang "GitHub Copilot" sa ibaba). |
+| **nvim-lspconfig** | Nagbibigay ng handang setting para sa bawat "language server" (ang nagbibigay ng go to definition, error, rename, at iba pa). Pinapaandar ang mga ito gamit ang sariling `vim.lsp.config` / `vim.lsp.enable` ng Neovim (mula 0.11). Naka-on para sa Python (`ruff` para sa mali at ayos ng code, `pyright` para sa go to definition, `K`, rename at mungkahi; patay ang sariling babala ng `pyright` para hindi doble), JavaScript/TypeScript (`ts_ls`), HTML, CSS, Lua, at Tailwind, pati ang GitHub Copilot sa lahat ng file (tingnan ang "GitHub Copilot" sa ibaba). |
 | **nvim-lsp-file-operations** | Tumutulong mag-update ng mga import kapag nag-rename ng file (gumagana lang kasama ng ilang file explorer plugin). |
 | **nvim-treesitter** | Nag-i-install ng mga parser (ang bumabasa ng istruktura ng code) at nagbibigay ng mas tamang indent. Ang kulay ng code at ang pagpili ayon sa bahagi nito ay gawa na ng Neovim 0.12 mismo, gamit ang mga parser na ito. Naka-`main` branch, ang bersyon para sa Neovim 0.12. Kailangan ng `tree-sitter-cli` para makapag-install ng parser (`brew install tree-sitter-cli`). |
 | **nvim-ts-autotag** | Sa HTML/JSX: kusang isinasara ang tag (`<div>` nagiging `<div></div>`), at kapag pinalitan ang pangalan ng bukas na tag, sumasabay ang pansara. |

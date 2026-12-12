@@ -15,7 +15,7 @@
 --     tree work: JSX comments with {/* */}, and a typed HTML tag gets its closing tag
 --   * typing a command (:) or a search (/) shows suggestions without Tab, and Up still
 --     recalls command history
---   * a Python problem is reported once, not by two tools
+--   * a Python problem is reported once, only by ruff, and gd and K work in Python (pyright)
 --   * completion shortens long suggestions and still shows Tailwind colors
 --   * every keymap the config defines has a description (which-key shows it)
 --   * Space a adds a file to harpoon and says so, Option+e lists it and Option+1 opens it
@@ -40,8 +40,12 @@ local HARPOON_DATA = vim.fn.stdpath("data") .. "/harpoon.json"
 local SAMPLES = {
 	{ file = "sample.lua", text = { "local x = 1", "print(x)" }, servers = { "lua_ls", "copilot" } },
 	{ file = "sample.ts", text = { "const x: number = 1;", "console.log(x);" }, servers = { "ts_ls", "copilot" } },
-	-- the unused import gives the Python check something to report
-	{ file = "sample.py", text = { "import os", "", "x = 1", "print(x)" }, servers = { "ruff", "copilot" } },
+	-- the unused import gives the Python check something to report; greet is for gd and K
+	{
+		file = "sample.py",
+		text = { "import os", "", "", "def greet(name):", "    return name", "", "", "greet('x')" },
+		servers = { "ruff", "pyright", "copilot" },
+	},
 	{ file = "sample.html", text = { "<div>hi</div>" }, servers = { "html", "copilot" } },
 	{ file = "sample.css", text = { ".a { color: red; }" }, servers = { "cssls", "copilot" } },
 	-- no language server for plain text, so Copilot is the only client here
@@ -585,6 +589,46 @@ local function check_no_duplicate_diagnostics(channel)
 		end
 	end
 	check(#duplicates == 0, "sample.py shows each problem once", table.concat(duplicates, "; "))
+
+	-- pyright is there for navigation only; ruff stays the one Python reporter
+	local other_sources = {}
+	for _, d in ipairs(diagnostics) do
+		if d.source:lower() ~= "ruff" then
+			table.insert(other_sources, d.source)
+		end
+	end
+	check(#other_sources == 0, "sample.py problems come only from ruff", table.concat(other_sources, ", "))
+end
+
+-- ruff only lints and formats, so Python had no go to definition and K showed nothing.
+local function check_python_navigation(channel)
+	vim.rpcrequest(channel, "nvim_command", "edit sample.py")
+	vim.wait(LSP_TIMEOUT_MS, function()
+		return count(client_names(channel), "pyright") == 1
+	end, 250)
+
+	remote_lua(channel, "vim.api.nvim_win_set_cursor(0, { 8, 0 })")
+	press(channel, "gd")
+	vim.wait(2000)
+	local line_after_gd = remote_lua(channel, "return vim.api.nvim_win_get_cursor(0)[1]")
+	check(line_after_gd == 4, "gd in Python jumps to where greet is defined", ("cursor line=%s"):format(line_after_gd))
+
+	remote_lua(channel, "vim.api.nvim_win_set_cursor(0, { 8, 0 })")
+	press(channel, "K")
+	vim.wait(2000)
+	local hover = remote_lua(
+		channel,
+		[[
+		for _, win in ipairs(vim.api.nvim_list_wins()) do
+			if vim.api.nvim_win_get_config(win).relative ~= "" then
+				return table.concat(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false), "\n")
+			end
+		end
+		return ""
+	]]
+	)
+	press(channel, "<Esc>")
+	check(hover:find("greet(", 1, true) ~= nil, "K in Python shows what greet is", hover)
 end
 
 local function check_completion_format(channel)
@@ -1006,6 +1050,7 @@ local function run()
 	check_treesitter(channel)
 	check_cmdline_autocomplete(channel)
 	check_no_duplicate_diagnostics(channel)
+	check_python_navigation(channel)
 	check_completion_format(channel)
 	check_keymap_descriptions(channel)
 	check_harpoon(channel)

@@ -55,6 +55,11 @@ return {
 					return
 				end
 
+				-- ruff's hover only explains noqa codes; K shows pyright's instead (Ruff's Neovim docs)
+				if client and client.name == "ruff" then
+					client.server_capabilities.hoverProvider = false
+				end
+
 				-- Buffer local mappings.
 				-- See `:help vim.lsp.*` for documentation on any of the below functions
 				local opts = { buffer = ev.buf, silent = true }
@@ -135,6 +140,22 @@ return {
 			},
 		})
 
+		-- pyright gives Python go to definition, references, rename, hover and completion. Its own
+		-- problems and import sorting are off, so ruff stays the one Python reporter (Ruff's
+		-- Neovim docs: https://docs.astral.sh/ruff/editors/setup/#neovim)
+		vim.lsp.config("pyright", {
+			settings = {
+				pyright = {
+					disableOrganizeImports = true,
+				},
+				python = {
+					analysis = {
+						ignore = { "*" },
+					},
+				},
+			},
+		})
+
 		vim.lsp.config("copilot", {
 			root_dir = function(bufnr, on_dir)
 				if not is_env_file(bufnr) then
@@ -145,7 +166,8 @@ return {
 
 		-- the only servers that start; mason-lspconfig's automatic_enable is off (see mason.lua)
 		vim.lsp.enable({
-			"ruff", -- python
+			"ruff", -- python problems and formatting
+			"pyright", -- python go to definition, hover and completion
 			"ts_ls", -- js/ts
 			"html",
 			"cssls",
